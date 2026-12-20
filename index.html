@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#7a1f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Percusión de bolsillo</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{--bg1:#2a0c07;--bg2:#7a1f12;--oro:#f2c14e;--crema:#fff4dc;--tenue:#e8cfa0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at 50% 35%,var(--bg2),var(--bg1) 75%);color:var(--crema);
+    display:flex;flex-direction:column;align-items:center;min-height:100dvh;overflow:hidden;
+    padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));
+    user-select:none;-webkit-user-select:none}
+  h1{font-size:1.25rem;letter-spacing:.03em;text-align:center}
+  #lista{display:flex;gap:8px;overflow-x:auto;width:100%;max-width:560px;padding:10px 2px;scrollbar-width:none}
+  #lista::-webkit-scrollbar{display:none}
+  #lista button{flex:none;font:inherit;font-size:.95rem;padding:9px 14px;border-radius:999px;
+    border:2px solid rgba(242,193,78,.5);background:rgba(0,0,0,.25);color:var(--crema)}
+  #lista button.sel{background:var(--oro);color:#3a1208;border-color:var(--oro);font-weight:700}
+  #ayuda{font-size:.88rem;color:var(--tenue);text-align:center;min-height:2.4em;max-width:440px}
+  #zona{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+  #escena{width:min(86vw,48vh,400px);height:auto;touch-action:none;
+    filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
+  #inst{transform-origin:150px 150px}
+  .golpe{animation:golpe .16s ease-out}
+  @keyframes golpe{0%{transform:rotate(0) scale(1)}30%{transform:rotate(var(--giro,5deg)) scale(1.04)}100%{transform:rotate(0) scale(1)}}
+  .onda{fill:none;stroke:#fff;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:onda .45s ease-out forwards}
+  @keyframes onda{from{transform:scale(.2);opacity:.9}to{transform:scale(1.6);opacity:0}}
+  #estado{font-size:.9rem;color:var(--tenue);text-align:center;margin:6px 0 8px;min-height:1.2em}
+  .controles{width:100%;max-width:440px;display:flex;flex-direction:column;gap:8px}
+  button#activar{font:inherit;font-size:1.1rem;font-weight:700;padding:14px;border:0;border-radius:16px;
+    background:var(--oro);color:#3a1208;box-shadow:0 6px 0 #b8892a}
+  button#activar:active{transform:translateY(3px);box-shadow:0 3px 0 #b8892a}
+  button#activar.activo{background:#3d140c;color:var(--oro);box-shadow:0 6px 0 #1c0804;border:2px solid var(--oro)}
+  label{display:flex;align-items:center;gap:10px;font-size:.9rem}
+  label span{min-width:92px}
+  input[type=range]{flex:1;accent-color:var(--oro);height:28px}
+</style>
+</head>
+<body>
+  <h1>Percusión de bolsillo</h1>
+  <nav id="lista"></nav>
+  <p id="ayuda"></p>
+
+  <div id="zona">
+    <svg id="escena" viewBox="0 0 300 300">
+      <defs>
+        <radialGradient id="parche" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fff8e6"/><stop offset=".7" stop-color="#f0dcb0"/><stop offset="1" stop-color="#d9bd85"/></radialGradient>
+        <linearGradient id="aro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c46a2b"/><stop offset="1" stop-color="#7b3a12"/></linearGradient>
+        <radialGradient id="sonaja" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#9c7420"/></radialGradient>
+        <linearGradient id="madera" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0a865"/><stop offset="1" stop-color="#8b5a2b"/></linearGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f6f6"/><stop offset=".5" stop-color="#9c9c9c"/><stop offset="1" stop-color="#d6d6d6"/></linearGradient>
+        <radialGradient id="bronce" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#ffeab0"/><stop offset=".55" stop-color="#d4a23c"/><stop offset="1" stop-color="#8a6414"/></radialGradient>
+      </defs>
+      <g id="inst"></g>
+      <g id="ondas"></g>
+    </svg>
+  </div>
+
+  <p id="estado">Toca el instrumento o activa el modo sacudir</p>
+  <div class="controles">
+    <button id="activar">Activar modo sacudir</button>
+    <label><span>Sensibilidad</span><input id="sens" type="range" min="1" max="10" value="6"></label>
+    <label><span>Volumen</span><input id="vol" type="range" min="0" max="100" value="85"></label>
+    <label><input id="vibrar" type="checkbox" checked> Vibrar al sonar</label>
+  </div>
+
+<script>
+(() => {
+  // ================= AUDIO =================
+  let ctx = null, ruido = null, salida = null;
+  const volumen = () => (document.getElementById('vol').value / 100) ** 1.5;
+
+  function iniciarAudio() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = ruido.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.ratio.value = 6;
+    salida = ctx.createGain(); salida.gain.value = volumen();
+    salida.connect(comp).connect(ctx.destination);
+    const o = ctx.createOscillator(), z = ctx.createGain();   // desbloqueo iOS
+    z.gain.value = 0; o.connect(z).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .01);
+  }
+  document.getElementById('vol').addEventListener('input', () => { if (salida) salida.gain.value = volumen(); });
+
+  const T0 = () => ctx.currentTime + 0.005;
+  const azar = (a, b) => a + Math.random() * (b - a);
+
+  function env(g, t, pico, ataque, caida) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(pico, 0.0002), t + ataque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ataque + caida);
+  }
+  function filtro(tipo, f, q) { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; if (q) b.Q.value = q; return b; }
+
+  // Ruido filtrado
+  function N(t, dur, o = {}) {
+    const s = ctx.createBufferSource(); s.buffer = ruido; s.loop = true;
+    s.playbackRate.value = o.rate || 1;
+    let n = s;
+    if (o.hp) { const f = filtro('highpass', o.hp); n.connect(f); n = f; }
+    if (o.bp) { const f = filtro('bandpass', o.bp, o.q || 1); n.connect(f); n = f; }
+    if (o.lp) { const f = filtro('lowpass', o.lp); n.connect(f); n = f; }
+    if (o.pk) { const f = filtro('peaking', o.pk, 2); f.gain.value = 9; n.connect(f); n = f; }
+    const e = ctx.createGain(); env(e, t, o.peak ?? .4, o.att ?? .002, dur);
+    n.connect(e).connect(o.dest || salida);
+    s.start(t, Math.random()); s.stop(t + dur + .06);
+  }
+  // Tono
+  function T(t, frec, o = {}) {
+    const osc = ctx.createOscillator(); osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(frec, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.toT || .1));
+    const e = ctx.createGain(); env(e, t, o.peak ?? .3, o.att ?? .002, o.dur ?? .3);
+    osc.connect(e).connect(o.dest || salida);
+    osc.start(t); osc.stop(t + (o.att ?? .002) + (o.dur ?? .3) + .06);
+  }
+
+  // ================= SONIDOS =================
+  function choqueSonaja(t, f) {
+    const dur = .18 + f * .22;
+    N(t, dur, { hp: azar(4200, 5400), pk: azar(7000, 9500), peak: .55 * f + .05, rate: azar(.9, 1.15), att: .003 });
+    const base = azar(2900, 3800);
+    [1, 1.47, 2.09, 2.76, 3.31].forEach((r, k) =>
+      T(t, base * r * azar(.98, 1.02), { peak: .06 / (k + 1) * (.4 + f), dur: dur * (1.3 - k * .15) }));
+  }
+  function raspa(t, f) { N(t, .018, { hp: 1200, bp: azar(2400, 3000), q: 2.5, peak: .55 * f + .05, att: .001 }); }
+
+  const SON = {
+    pandereta(v, f) {
+      const t = T0(), n = 3 + Math.round(f * 4);
+      for (let i = 0; i < n; i++) choqueSonaja(t + i * azar(.006, .018), f * (1 - i * .08));
+      if (v === 'parche') T(t, 190, { peak: .4 * f, dur: .16, to: 90, toT: .12 });
+    },
+    maracas(v, f) {
+      const t = T0();
+      N(t, .05 + .06 * f, { hp: 3000, bp: 5500, q: .7, peak: .6 * f + .1, att: .006 });
+      N(t + azar(.015, .03), .04, { hp: 3500, bp: 7000, q: .9, peak: .3 * f + .05, att: .004 });
+    },
+    guacharaca(v, f) {
+      const t = T0();
+      if (v === 'corto') return raspa(t, f);
+      const n = 8 + Math.round(f * 8), paso = .012 + (1 - f) * .006;
+      for (let i = 0; i < n; i++) raspa(t + i * paso * azar(.9, 1.1), f * (.6 + .4 * Math.sin(Math.PI * i / n)));
+    },
+    timbales(v, f) {
+      const t = T0();
+      if (v === 'cascara') {
+        N(t, .04, { bp: 3200, q: 2, peak: .7 * f });
+        T(t, 1900, { type: 'triangle', peak: .2 * f, dur: .04 });
+        return;
+      }
+      const f0 = v === 'macho' ? 470 : 340;
+      T(t, f0 * 1.12, { peak: .55 * f, dur: .45, to: f0, toT: .04 });
+      T(t, f0 * 1.58, { peak: .18 * f, dur: .3 });
+      T(t, f0 * 2.2, { peak: .1 * f, dur: .22 });
+      T(t, f0 * 3.1, { type: 'triangle', peak: .05 * f, dur: .6 });
+      N(t, .05, { hp: 1800, peak: .35 * f });
+    },
+    platillos(v, f) {
+      const t = T0();
+      if (v === 'campana') {
+        [1, 1.52, 2.41, 3.6].forEach((r, k) => T(t, 1380 * r, { peak: .22 / (k + 1) * (.5 + f), dur: 1.4 - k * .25 }));
+        N(t, .03, { hp: 5000, peak: .2 * f });
+        return;
+      }
+      const dur = 1.2 + 1.6 * f;
+      N(t, dur, { hp: 2800, pk: 6000, peak: .5 * f + .05, att: .004 });
+      const hp = filtro('highpass', 6500); hp.connect(salida);
+      [205.3, 304.4, 369.6, 522.7, 540, 800].forEach(fr =>
+        T(t, fr * azar(1, 1.01), { type: 'square', peak: .05 * f + .01, dur: dur * .8, dest: hp }));
+    },
+    triangulo(v, f) {
+      const t = T0(), dur = v === 'apagado' ? .12 : 2.2 + 1.5 * f;
+      [[1, 1], [2.03, .55], [3.05, .4], [4.08, .3], [5.13, .2], [6.2, .12], [7.4, .08]].forEach(([r, a], k) =>
+        T(t, 1240 * r, { peak: .16 * a * (.4 + f), dur: dur * (1 - k * .09), att: .001 }));
+      N(t, .01, { hp: 6000, peak: .15 * f });
+    },
+    cencerro(v, f) {
+      const t = T0(), boca = v === 'boca';
+      const bp = filtro('bandpass', boca ? 2400 : 1600, 1.2); bp.connect(salida);
+      const dur = boca ? .4 : .12;
+      T(t, 562, { type: 'square', peak: .4 * f + .05, dur, dest: bp, att: .001 });
+      T(t, 845, { type: 'square', peak: .35 * f + .05, dur, dest: bp, att: .001 });
+      N(t, .008, { bp: 3000, q: 2, peak: .2 * f });
+    },
+    claves(v, f) {
+      const t = T0();
+      T(t, 2480, { peak: .55 * f + .1, dur: .08, att: .0008 });
+      T(t, 3900, { peak: .08 * f, dur: .04 });
+      N(t, .006, { bp: 2500, q: 3, peak: .3 * f });
+    },
+    bombo(v, f) {
+      const t = T0(), f0 = v === 'centro' ? 58 : 72;
+      T(t, f0 * 2.4, { peak: .9 * f + .1, dur: .5, to: f0, toT: .09 });
+      T(t, f0 * 4.8, { peak: .3 * f, dur: .25, to: f0 * 2, toT: .08 });
+      N(t, .03, { lp: 1500, peak: .35 * f });
+      if (v === 'borde') T(t, f0 * 3, { peak: .15 * f, dur: .15 });
+    },
+  };
+
+  // ================= DIBUJOS =================
+  const DIB = {
+    pandereta() {
+      let s = `<circle cx="150" cy="150" r="138" fill="url(#aro)"/><circle cx="150" cy="150" r="112" fill="url(#parche)" stroke="#5e2a0c" stroke-width="3"/>`;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8, x = 150 + Math.cos(a) * 125, y = 150 + Math.sin(a) * 125;
+        s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)})">
+          <rect x="-22" y="-11" width="44" height="22" rx="4" fill="#3b1606"/>
+          <ellipse cx="-9" cy="0" rx="12" ry="9" fill="url(#sonaja)" stroke="#7a5a12"/>
+          <ellipse cx="9" cy="0" rx="12" ry="9" fill="url(#sonaja)" stroke="#7a5a12"/></g>`;
+      }
+      return s;
+    },
+    maracas() {
+      const m = (cx, rot, color) => `<g transform="rotate(${rot} ${cx} 200)">
+        <rect x="${cx - 8}" y="150" width="16" height="105" rx="8" fill="#6b3a12"/>
+        <ellipse cx="${cx}" cy="105" rx="48" ry="62" fill="${color}" stroke="#3a1208" stroke-width="3"/>
+        <path d="M${cx - 45} 95 Q${cx} 118 ${cx + 45} 95" stroke="#f2c14e" stroke-width="6" fill="none"/>
+        <path d="M${cx - 40} 124 Q${cx} 146 ${cx + 40} 124" stroke="#2e7d4f" stroke-width="6" fill="none"/>
+        <ellipse cx="${cx - 16}" cy="75" rx="11" ry="18" fill="#fff" opacity=".25"/></g>`;
+      return m(105, -14, '#c0392b') + m(195, 14, '#e67e22');
+    },
+    guacharaca() {
+      let s = `<rect x="95" y="15" width="90" height="270" rx="45" fill="url(#madera)" stroke="#3a1a06" stroke-width="3"/>`;
+      for (let y = 45; y <= 255; y += 10) s += `<line x1="102" y1="${y}" x2="178" y2="${y}" stroke="#4a2408" stroke-width="3"/>`;
+      s += `<rect x="226" y="150" width="14" height="120" rx="6" fill="#6b3a12"/>
+        <path d="M220 150 V45 M233 150 V45 M246 150 V45" stroke="#c8c8c8" stroke-width="4" stroke-linecap="round"/>
+        <rect x="214" y="140" width="38" height="14" rx="4" fill="#888"/>`;
+      return s;
+    },
+    timbales() {
+      const t = (cx, r, txt) => {
+        let s = `<circle cx="${cx}" cy="140" r="${r + 14}" fill="url(#metal)" stroke="#555" stroke-width="2"/>
+          <circle cx="${cx}" cy="140" r="${r}" fill="url(#parche)" stroke="#888" stroke-width="3"/>`;
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; s += `<circle cx="${(cx + Math.cos(a) * (r + 7)).toFixed(1)}" cy="${(140 + Math.sin(a) * (r + 7)).toFixed(1)}" r="3" fill="#444"/>`; }
+        return s + `<text x="${cx}" y="${140 + r + 40}" text-anchor="middle" font-size="16" fill="#fff4dc">${txt}</text>`;
+      };
+      return t(78, 56, 'agudo') + t(222, 60, 'grave');
+    },
+    platillos() {
+      return `<circle cx="150" cy="150" r="135" fill="url(#bronce)" stroke="#6b4c0f" stroke-width="2"/>
+        ${[112, 90, 68, 48].map(r => `<circle cx="150" cy="150" r="${r}" fill="none" stroke="rgba(80,50,0,.18)" stroke-width="2"/>`).join('')}
+        <circle cx="150" cy="150" r="32" fill="url(#bronce)" stroke="#6b4c0f" stroke-width="2"/>
+        <circle cx="150" cy="150" r="5" fill="#3a2a06"/>`;
+    },
+    triangulo() {
+      return `<line x1="150" y1="8" x2="150" y2="46" stroke="#c0392b" stroke-width="4"/>
+        <path d="M140 58 L48 240 L262 240 L160 58" fill="none" stroke="url(#metal)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="205" y1="150" x2="292" y2="70" stroke="#bbb" stroke-width="6" stroke-linecap="round"/>
+        <text x="150" y="200" text-anchor="middle" font-size="15" fill="#fff4dc" opacity=".8">abierto</text>
+        <text x="40" y="285" font-size="15" fill="#fff4dc" opacity=".8">fuera: apagado</text>`;
+    },
+    cencerro() {
+      return `<rect x="133" y="10" width="34" height="34" rx="6" fill="#444"/>
+        <path d="M112 40 H188 L232 250 H68 Z" fill="url(#metal)" stroke="#333" stroke-width="4"/>
+        <ellipse cx="150" cy="250" rx="82" ry="13" fill="#222"/>
+        <line x1="150" y1="170" x2="150" y2="170" stroke="none"/>
+        <text x="150" y="110" text-anchor="middle" font-size="15" fill="#333">seco</text>
+        <text x="150" y="225" text-anchor="middle" font-size="15" fill="#333">abierto</text>`;
+    },
+    claves() {
+      const c = rot => `<g transform="rotate(${rot} 150 150)"><rect x="35" y="128" width="230" height="44" rx="22" fill="url(#madera)" stroke="#3a1a06" stroke-width="3"/>
+        <line x1="60" y1="140" x2="240" y2="140" stroke="#fff" stroke-width="3" opacity=".2"/></g>`;
+      return c(-28) + c(28);
+    },
+    bombo() {
+      let s = `<circle cx="150" cy="150" r="140" fill="#8e1b1b" stroke="#3a0a0a" stroke-width="3"/>
+        <circle cx="150" cy="150" r="118" fill="url(#parche)" stroke="#555" stroke-width="4"/>
+        <circle cx="150" cy="150" r="60" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2" stroke-dasharray="6 6"/>`;
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; s += `<rect x="-6" y="-9" width="12" height="18" rx="3" fill="url(#metal)" transform="translate(${(150 + Math.cos(a) * 129).toFixed(1)} ${(150 + Math.sin(a) * 129).toFixed(1)}) rotate(${(a * 180 / Math.PI + 90).toFixed(1)})"/>`; }
+      return s;
+    },
+  };
+
+  // ================= INSTRUMENTOS =================
+  const dist = (x, y, cx, cy) => Math.hypot(x - cx, y - cy);
+  const INST = [
+    { id: 'pandereta', nombre: 'Pandereta', espera: 85,
+      ayuda: 'Sacude el celular o toca: el centro suena el parche, el borde las sonajas.',
+      toque: (x, y) => dist(x, y, 150, 150) < 85 ? 'parche' : 'sonajas',
+      sacudir: (dx, r) => r > 2.2 ? 'parche' : 'sonajas' },
+    { id: 'maracas', nombre: 'Maracas', espera: 65,
+      ayuda: 'Sacude el celular al ritmo, o toca las maracas.',
+      toque: () => 'x', sacudir: () => 'x' },
+    { id: 'guacharaca', nombre: 'Guacharaca', espera: 180, arrastre: true,
+      ayuda: 'Desliza el dedo de arriba abajo por la guacharaca, o sacude el celular.',
+      toque: () => 'corto', sacudir: () => 'largo' },
+    { id: 'timbales', nombre: 'Timbales', espera: 110,
+      ayuda: 'Izquierdo agudo, derecho grave; el aro metálico suena a cáscara. Con dos dedos haces repiques.',
+      toque: (x, y) => {
+        const a = dist(x, y, 78, 140), b = dist(x, y, 222, 140);
+        if (a < 56) return 'macho'; if (b < 60) return 'hembra';
+        return (a < 74 || b < 78) ? 'cascara' : (x < 150 ? 'macho' : 'hembra');
+      },
+      sacudir: dx => dx > 0 ? 'macho' : 'hembra' },
+    { id: 'platillos', nombre: 'Platillo', espera: 260,
+      ayuda: 'Toca el plato para el choque; el centro (campana) da un «ping».',
+      toque: (x, y) => dist(x, y, 150, 150) < 36 ? 'campana' : 'choque', sacudir: () => 'choque' },
+    { id: 'triangulo', nombre: 'Triángulo', espera: 120,
+      ayuda: 'Toca dentro del triángulo para que suene abierto y fuera para apagado. Sacude para un trémolo.',
+      toque: (x, y) => (y > 50 && y < 250 && Math.abs(x - 150) < (y - 50) * 0.56 + 10) ? 'abierto' : 'apagado',
+      sacudir: () => 'abierto' },
+    { id: 'cencerro', nombre: 'Cencerro', espera: 130,
+      ayuda: 'Abajo (la boca) suena abierto; arriba suena seco.',
+      toque: (x, y) => y > 170 ? 'boca' : 'cuerpo', sacudir: () => 'boca' },
+    { id: 'claves', nombre: 'Claves', espera: 120,
+      ayuda: 'Toca o sacude para marcar la clave.', toque: () => 'x', sacudir: () => 'x' },
+    { id: 'bombo', nombre: 'Bombo', espera: 160,
+      ayuda: 'Toca el centro para un golpe profundo; el borde suena más seco.',
+      toque: (x, y) => dist(x, y, 150, 150) < 70 ? 'centro' : 'borde', sacudir: () => 'centro' },
+  ];
+
+  // ================= INTERFAZ =================
+  const lista = document.getElementById('lista'), ayuda = document.getElementById('ayuda');
+  const escena = document.getElementById('escena'), gInst = document.getElementById('inst'), ondas = document.getElementById('ondas');
+  let actual = INST[0];
+
+  INST.forEach(ins => {
+    const b = document.createElement('button');
+    b.textContent = ins.nombre; b.dataset.id = ins.id;
+    b.addEventListener('click', () => elegir(ins.id, true));
+    lista.appendChild(b);
+  });
+
+  function elegir(id, sonarlo) {
+    actual = INST.find(i => i.id === id) || INST[0];
+    gInst.innerHTML = DIB[actual.id]();
+    ayuda.textContent = actual.ayuda;
+    lista.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('sel', b.dataset.id === actual.id);
+      if (b.dataset.id === actual.id) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    });
+    try { localStorage.setItem('percusion-inst', actual.id); } catch (e) {}
+    history.replaceState(null, '', '#' + actual.id);
+    if (sonarlo) { iniciarAudio(); tocar(actual.sacudir(1, 1), .6); }
+  }
+
+  let lado = 1;
+  function tocar(v, f, x, y) {
+    if (!ctx) iniciarAudio();
+    SON[actual.id](v, f);
+    if (document.getElementById('vibrar').checked && navigator.vibrate) navigator.vibrate(10 + Math.round(f * 20));
+    lado = -lado;
+    gInst.style.setProperty('--giro', (lado * (2 + f * 6)).toFixed(1) + 'deg');
+    gInst.classList.remove('golpe'); void gInst.getBoundingClientRect(); gInst.classList.add('golpe');
+    if (x != null) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 30); c.setAttribute('class', 'onda');
+      ondas.appendChild(c); setTimeout(() => c.remove(), 500);
+    }
+  }
+
+  function aSVG(e) {
+    const p = escena.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    return p.matrixTransform(escena.getScreenCTM().inverse());
+  }
+
+  const arrastres = new Map();
+  escena.addEventListener('pointerdown', e => {
+    e.preventDefault(); iniciarAudio();
+    const p = aSVG(e);
+    tocar(actual.toque(p.x, p.y), azar(.7, .85), p.x, p.y);
+    if (actual.arrastre) { arrastres.set(e.pointerId, p.y); escena.setPointerCapture(e.pointerId); }
+  });
+  escena.addEventListener('pointermove', e => {
+    if (!actual.arrastre || !arrastres.has(e.pointerId)) return;
+    const p = aSVG(e), y0 = arrastres.get(e.pointerId);
+    if (Math.abs(p.y - y0) >= 10) { arrastres.set(e.pointerId, p.y); tocar('corto', .75); }
+  });
+  ['pointerup', 'pointercancel'].forEach(t => escena.addEventListener(t, e => arrastres.delete(e.pointerId)));
+
+  // ================= SENSOR DE MOVIMIENTO =================
+  const estado = document.getElementById('estado'), btn = document.getElementById('activar');
+  let activo = false, ultimo = 0, prev = null, wakeLock = null;
+  const umbral = () => 26 - document.getElementById('sens').value * 2.1;
+
+  function onMotion(ev) {
+    if (!activo) return;
+    const a = ev.accelerationIncludingGravity || ev.acceleration;
+    if (!a || a.x == null) return;
+    const cur = { x: a.x, y: a.y, z: a.z };
+    if (prev) {
+      const delta = Math.hypot(cur.x - prev.x, cur.y - prev.y, cur.z - prev.z);
+      const ahora = performance.now(), u = umbral();
+      if (delta > u && ahora - ultimo > actual.espera) {
+        ultimo = ahora;
+        const fuerza = Math.min(1, .35 + (delta - u) / 30);
+        tocar(actual.sacudir(cur.x - prev.x, delta / u), fuerza);
+      }
+    }
+    prev = cur;
+  }
+
+  async function mantenerPantalla() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && activo) mantenerPantalla(); });
+
+  btn.addEventListener('click', async () => {
+    iniciarAudio();
+    if (activo) {
+      activo = false; btn.textContent = 'Activar modo sacudir'; btn.classList.remove('activo');
+      estado.textContent = 'Modo sacudir en pausa: puedes seguir tocando';
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+      return;
+    }
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        if (await DeviceMotionEvent.requestPermission() !== 'granted') { estado.textContent = 'Sin permiso de movimiento: toca los instrumentos'; return; }
+      } catch (e) { estado.textContent = 'No se pudo pedir el permiso de movimiento'; return; }
+    }
+    if (!('DeviceMotionEvent' in window)) { estado.textContent = 'Este dispositivo no tiene sensor de movimiento'; return; }
+    window.addEventListener('devicemotion', onMotion);
+    activo = true; prev = null;
+    btn.textContent = 'Pausar modo sacudir'; btn.classList.add('activo');
+    estado.textContent = '¡Sacude el celular!';
+    mantenerPantalla();
+    let recibido = false;
+    const chk = () => { recibido = true; window.removeEventListener('devicemotion', chk); };
+    window.addEventListener('devicemotion', chk);
+    setTimeout(() => { if (!recibido && activo) estado.textContent = 'No llegan datos del sensor (abre la página con https)'; }, 3000);
+  });
+
+  // ================= INICIO =================
+  let inicial = location.hash.slice(1);
+  if (!inicial) { try { inicial = localStorage.getItem('percusion-inst') || ''; } catch (e) {} }
+  elegir(inicial || 'pandereta', false);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
