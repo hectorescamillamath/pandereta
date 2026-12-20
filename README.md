@@ -16,14 +16,14 @@ App web para el celular con 9 instrumentos de percusión. Elige uno arriba y **s
 
 - Todos los sonidos se sintetizan en el navegador, así que no usa archivos de audio.
 - Con el **modo sacudir**, cuanto más fuerte sacudes, más fuerte suena.
-- La app recuerda el último instrumento. Cada uno tiene enlace directo, por ejemplo `.../percusion/#maracas`.
+- La app recuerda el último instrumento. Cada uno tiene enlace directo, por ejemplo `.../pandereta/#maracas`.
 - Se instala en la pantalla de inicio y funciona sin internet.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio público llamado `percusion`.
+1. Crea un repositorio público llamado `pandereta`.
 2. Sube `index.html`, `manifest.json`, `sw.js`, `README.md` y la carpeta `icons`.
 3. Entra a **Settings → Pages → Branch: `main` / `(root)` → Save**.
-4. Abre `https://TU-USUARIO.github.io/percusion/` en el celular.
+4. Abre `https://TU-USUARIO.github.io/pandereta/` en el celular.
 
 > El sensor de movimiento solo funciona con **https**: ábrela desde GitHub Pages y no como archivo local.
